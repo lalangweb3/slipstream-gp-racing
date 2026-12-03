@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLIPSTREAM GP — Ember Ridge Circuit</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1220;
+    font-family: Arial, Helvetica, sans-serif; color: #fff; }
+  #game { position: fixed; inset: 0; }
+  #game canvas { display: block; }
+  .chip { background: rgba(5, 12, 20, 0.72); border: 2px solid rgba(255,255,255,0.25);
+    border-radius: 10px; padding: 8px 14px; }
+  #hud { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 5; }
+  #hud-top { position: absolute; top: 12px; left: 12px; right: 12px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .hud-big { font-size: 34px; font-weight: 900; letter-spacing: 1px; line-height: 1;
+    text-shadow: 0 2px 0 rgba(0,0,0,0.6); }
+  .hud-sub { font-size: 13px; font-weight: 700; color: #ffd166; letter-spacing: 1px; margin-top: 4px; }
+  #hud-pos-wrap { text-align: center; }
+  #hud-pos { color: #ff5a00; font-size: 44px; }
+  #hud-speed-wrap { text-align: right; }
+  #hud-speed { font-size: 52px; color: #00e5ff; }
+  #hud-speed-wrap .unit { font-size: 16px; color: #fff; }
+  #hud-left { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 10px; align-items: flex-end; }
+  #minimap { border: 2px solid rgba(255,255,255,0.35); border-radius: 8px; background: rgba(5,12,20,0.7); }
+  #hud-times { font-size: 20px; font-weight: 800; line-height: 1.35; }
+  #hud-times .dim { color: #ffd166; font-size: 15px; }
+  #hud-nitro { position: absolute; right: 12px; bottom: 12px; width: 260px; }
+  #hud-nitro .label { font-size: 16px; font-weight: 900; letter-spacing: 2px; margin-bottom: 5px;
+    display: flex; justify-content: space-between; }
+  .nitro-track { height: 22px; background: rgba(255,255,255,0.18); border-radius: 6px;
+    border: 2px solid rgba(255,255,255,0.35); overflow: hidden; }
+  .nitro-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #00e5ff, #ff5a00); }
+  .nitro-fill.low { background: #e63329; }
+  #hud-countdown { position: absolute; top: 34%; left: 0; right: 0; text-align: center;
+    font-size: 110px; font-weight: 900; color: #ff5a00; display: none;
+    text-shadow: 0 4px 0 rgba(0,0,0,0.7), 0 0 40px rgba(255,90,0,0.6); }
+  .hud-msg { position: absolute; top: 20%; left: 0; right: 0; text-align: center;
+    font-size: 30px; font-weight: 900; letter-spacing: 1px; text-shadow: 0 2px 0 #000; }
+  .hud-msg.good { color: #00e5ff; }
+  .hud-msg.warn { color: #ffeb3b; }
+  #hud-hint { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.85);
+    background: rgba(5,12,20,0.55); padding: 5px 12px; border-radius: 20px; white-space: nowrap; }
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center;
+    justify-content: center; background: linear-gradient(160deg, rgba(5,10,25,0.70), rgba(20,8,2,0.66)); }
+  .panel { text-align: center; max-width: 640px; padding: 28px 34px; }
+  .panel h1 { font-size: 64px; font-weight: 900; letter-spacing: 2px; color: #ff5a00;
+    text-shadow: 0 3px 0 #7a2500; line-height: 1; }
+  .panel h1 span { color: #00e5ff; text-shadow: 0 3px 0 #044; }
+  .panel h2 { font-size: 20px; color: #ffd166; letter-spacing: 3px; margin: 8px 0 16px; }
+  .panel p { font-size: 16px; line-height: 1.55; color: #e8e8e8; }
+  .facts { display: flex; gap: 10px; justify-content: center; margin: 18px 0; flex-wrap: wrap; }
+  .fact { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 8px; padding: 8px 14px; font-weight: 800; font-size: 14px; }
+  .fact b { color: #00e5ff; }
+  .controls { font-size: 14px; line-height: 1.9; color: #cfe8ff; margin-bottom: 20px; }
+  .controls b { color: #fff; background: rgba(255,255,255,0.15); padding: 1px 7px; border-radius: 5px; }
+  button.big { pointer-events: auto; font-size: 24px; font-weight: 900; letter-spacing: 2px;
+    color: #fff; background: #ff5a00; border: none; border-radius: 12px;
+    padding: 14px 44px; cursor: pointer; box-shadow: 0 5px 0 #7a2500; }
+  button.big:hover { background: #ff6d1f; }
+  button.big:active { transform: translateY(3px); box-shadow: 0 2px 0 #7a2500; }
+  button.ghost { pointer-events: auto; font-size: 16px; font-weight: 800; color: #fff;
+    background: transparent; border: 2px solid rgba(255,255,255,0.5); border-radius: 10px;
+    padding: 10px 22px; cursor: pointer; margin-left: 10px; }
+  #results { display: none; }
+  #res-pos { font-size: 84px; font-weight: 900; color: #ffd166; line-height: 1;
+    text-shadow: 0 4px 0 rgba(0,0,0,0.6); }
+  .res-grid { display: flex; gap: 12px; justify-content: center; margin: 20px 0; flex-wrap: wrap; }
+  .res-cell { background: rgba(255,255,255,0.1); border-radius: 10px; padding: 12px 20px; min-width: 130px; }
+  .res-cell .v { font-size: 26px; font-weight: 900; color: #00e5ff; }
+  .res-cell .k { font-size: 12px; letter-spacing: 2px; color: #ffd166; margin-top: 4px; }
+  .pedals { display: none; position: fixed; bottom: 90px; z-index: 6; gap: 10px; }
+  .pedals button { pointer-events: auto; width: 64px; height: 64px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.5); background: rgba(5,12,20,0.6); color: #fff;
+    font-size: 13px; font-weight: 900; }
+  #pedals-left { left: 14px; }
+  #pedals-right { right: 14px; }
+  @media (pointer: coarse) { .pedals { display: flex; } #hud-hint { display: none; } }
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="hud">
+  <div id="hud-top">
+    <div class="chip"><div class="hud-big" id="hud-lap">LAP 1/3</div>
+      <div class="hud-sub" id="hud-track">EMBER RIDGE CIRCUIT</div></div>
+    <div class="chip" id="hud-pos-wrap"><div class="hud-big" id="hud-pos">9th</div>
+      <div class="hud-sub" id="hud-pos-sub">OF 9</div></div>
+    <div class="chip" id="hud-speed-wrap"><div class="hud-big"><span id="hud-speed">0</span> <span class="unit">km/h</span></div>
+      <div class="hud-sub">SHIFT / SPACE = NITRO</div></div>
+  </div>
+  <div id="hud-countdown">3</div>
+  <div class="hud-msg" id="hud-msg"></div>
+  <div id="hud-left">
+    <canvas id="minimap" width="190" height="150"></canvas>
+    <div class="chip" id="hud-times"><div id="hud-time">0:00.000</div><div class="dim" id="hud-best">BEST --:--.---</div></div>
+  </div>
+  <div id="hud-nitro" class="chip">
+    <div class="label"><span>NITRO</span><span>SHIFT / SPACE</span></div>
+    <div class="nitro-track"><div class="nitro-fill" id="hud-nitro-fill"></div></div>
+  </div>
+  <div id="hud-hint">WASD / ARROWS drive &nbsp;•&nbsp; CTRL / C drift &nbsp;•&nbsp; R respawn &nbsp;•&nbsp; M mute</div>
+</div>
+
+<div class="pedals" id="pedals-left">
+  <button data-action="left">◀</button><button data-action="right">▶</button>
+</div>
+<div class="pedals" id="pedals-right">
+  <button data-action="nitro">NITRO</button><button data-action="up">GAS</button><button data-action="down">BRK</button>
+</div>
+
+<div class="overlay" id="menu">
+  <div class="panel">
+    <h1>SLIPSTREAM <span>GP</span></h1>
+    <h2>EMBER RIDGE CIRCUIT &nbsp;•&nbsp; 3 LAPS &nbsp;•&nbsp; 9 CARS</h2>
+    <p>Tuck in behind a rival to catch their <b>slipstream</b> — free speed and fast
+      nitro refill. Brake early for the hairpin, drift the S-curves, and beat
+      eight rivals to the checkered flag.</p>
+    <div class="facts">
+      <div class="fact">TRACK <b>12 corners</b></div>
+      <div class="fact">RIVALS <b>8 AI drivers</b></div>
+      <div class="fact">NITRO <b>limited</b></div>
+      <div class="fact">DRIFT <b>earns nitro</b></div>
+    </div>
+    <div class="controls">
+      <b>W A S D</b> / <b>← ↑ ↓ →</b> drive &nbsp; <b>SHIFT</b> / <b>SPACE</b> nitro<br>
+      <b>CTRL</b> / <b>C</b> handbrake &amp; drift &nbsp; <b>R</b> respawn &nbsp; <b>ENTER</b> start
+    </div>
+    <button class="big" id="start-btn">▶ &nbsp;START RACE</button>
+  </div>
+</div>
+
+<div class="overlay" id="results">
+  <div class="panel">
+    <h1 id="res-title" style="font-size:44px;">🏁 RACE FINISHED</h1>
+    <div id="res-pos">1st</div>
+    <div class="res-grid">
+      <div class="res-cell"><div class="v" id="res-time">0:00.000</div><div class="k">TOTAL TIME</div></div>
+      <div class="res-cell"><div class="v" id="res-best">--:--.---</div><div class="k">BEST LAP</div></div>
+      <div class="res-cell"><div class="v" id="res-overtakes">0</div><div class="k">OVERTAKES</div></div>
+    </div>
+    <p>Ember Ridge Circuit — 3 laps, 9 cars. Race again to beat your best lap.</p>
+    <div style="margin-top:20px;">
+      <button class="big" id="restart-btn">↻ &nbsp;RACE AGAIN</button>
+      <button class="ghost" id="menu-btn">MENU</button>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="src/config.js"></script>
+<script src="src/track.js"></script>
+<script src="src/cars.js"></script>
+<script src="src/input.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/race.js"></script>
+<script src="src/render.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
