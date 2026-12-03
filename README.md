@@ -1,7 +1,8 @@
 # SLIPSTREAM GP 🏁
 
-[![make.fun bounty](https://img.shields.io/badge/make.fun-best--racing--game-ff5a00)](https://make.fun/c/best-racing-game-20261202-2000)
-[![Prize $100](https://img.shields.io/badge/prize-%24100%20USDC-00e5ff)](https://make.fun/c/best-racing-game-20261202-2000)
+[![make.fun · best-racing-game-20261202-2000](https://make.fun/badge/best-racing-game-20261202-2000.svg)](https://make.fun/bounty/best-racing-game-20261202-2000?utm_source=github&utm_medium=readme&utm_campaign=best-racing-game-20261202-2000)
+[![rank](https://make.fun/badge/best-racing-game-20261202-2000/lalangweb3/slipstream-gp-racing/rank.svg)](https://make.fun/bounty/best-racing-game-20261202-2000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-racing-game-20261202-2000)
+[![reward](https://make.fun/badge/best-racing-game-20261202-2000/lalangweb3/slipstream-gp-racing/reward.svg)](https://make.fun/bounty/best-racing-game-20261202-2000?utm_source=github&utm_medium=readme&utm_campaign=best-racing-game-20261202-2000)
 [![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 A 3D arcade racer built with Three.js for the
